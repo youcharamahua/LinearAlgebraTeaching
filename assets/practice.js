@@ -108,8 +108,9 @@ function showBoard(){
  $('guide').innerHTML='';hints=0
  $('entry').hidden=done
  $('hint').disabled=done
+ if(!done)preview()
  if(done)notice('完成。'+result(A),'good')
- else notice('倍数可填整数或分数。分子和分母用斜杠分隔，计算结果会自动约分。')
+ else notice('R 表示行，箭头左边是要改的行。倍数可填整数或分数，分数用斜杠输入。'+(records.length?'':'不知从哪儿开始？点“填入建议”，核对后再执行。'))
 }
 function next(){
  const last=task
@@ -137,9 +138,19 @@ function next(){
  <label>目标行<select id="target">${rows}</select></label>
  <label id="other">另一行<select id="source">${rows}</select></label>
  <label id="multi">倍数<input id="factor" value="-1" autocomplete="off" maxlength="15"></label>
- <div id="preview"></div><button type="submit">执行变换</button>`
+ <div id="preview"></div><button type="button" id="fill">填入建议</button><button type="submit">执行变换</button>`
  $('target').selectedIndex=1
- showBoard();preview()
+ $('fill').onclick=()=>{
+  const op=suggest(now(),task.width)
+  if(!op)return
+  $('op').value=op.type
+  $('target').value=String(op.i)
+  $('source').value=String(op.j??0)
+  if(op.k)$('factor').value=op.k[1]===1n?String(op.k[0]):op.k.join('/')
+  preview()
+  notice('已填入，还没有执行。'+op.why)
+ }
+ showBoard()
 }
 function selected(){
  const type=$('op').value,i=+$('target').value,j=+$('source').value
@@ -152,7 +163,10 @@ function preview(){
  if(mode===3)return
  $('other').hidden=$('op').value==='scale'
  $('multi').hidden=$('op').value==='swap'
- try{$('preview').innerHTML=m(notation(selected()),true)}
+ try{
+  const o=selected(),row=perform(now(),o)[o.i]
+  $('preview').innerHTML=m(notation(o),true)+'预览第 '+(o.i+1)+' 行'+m(matrix([row],task.width),true)
+ }
  catch(e){$('preview').textContent=e.message}
 }
 function guide(all){

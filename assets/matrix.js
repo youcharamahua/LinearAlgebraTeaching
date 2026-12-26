@@ -66,7 +66,8 @@ function matrixDesk(id){
   ['行列式','2 1 -1\n4 3 0\n-2 1 3','free'],
   ['求逆','2 1 1 0\n1 2 0 1','inv'],
   ['秩与主元','1 2 1 0\n2 4 2 0\n1 0 0 1','free'],
-  ['无解','1 1 2\n2 2 5','system']
+  ['无解','1 1 2\n2 2 5','system'],
+  ['两行入门','1 2 3\n2 5 8','system']
  ]
  let history=[],mode='free',cut=0,time,index=id==='3.1'?0:1
  desk.innerHTML=`<div class="preset">${samples.map(([name],i)=>`<button type="button" data-sample="${i}">${name}</button>`).join('')}</div>
@@ -75,10 +76,11 @@ function matrixDesk(id){
  <div class="mline"><select aria-label="矩阵类别" id="matMode"><option value="free">普通矩阵</option><option value="system">末列为常数列</option><option value="inv">右半为单位阵</option></select><button id="matLoad" class="outline">使用此矩阵</button></div></details>
  <div class="mintro"></div><div id="matShow"></div>
  <div class="mline playback"><button id="matPrev" class="outline">${icons('rotate-ccw',16)}撤回</button><button class="primary" id="matNext">单步消元 ${icons('arrow-right',16)}</button><button class="outline" id="matAuto">连续演示</button><button class="plain" id="matReset">重置</button></div>
+ <div class="mline manual-heading"><strong>自己做一步</strong><button id="matFill" class="tag">填入下一步建议</button></div>
  <div class="mline manual"><select id="matAxis" aria-label="行或列"><option value="R">行操作</option><option value="C">列操作</option></select>
  <select id="matOp" aria-label="初等变换"><option value="add">倍加</option><option value="swap">交换</option><option value="scale">倍乘</option></select>
  <select aria-label="目标" id="matTarget"></select><span id="matArrow">←</span><input aria-label="系数" type="text" size="4" id="matK" value="-2" maxlength="20"><select id="matFrom" aria-label="来源"></select><button id="matApply" class="outline">执行</button></div>
- <div role="alert" id="matWarn"></div><div id="matHint"></div>
+ <div role="alert" id="matWarn"></div><div id="matHint" role="status"></div>
  <details><summary>变换记录 ${icons('plus',16)}</summary><div id="matHistory"></div></details>`
  const axis=$('#matAxis'),kind=$('#matOp'),from=$('#matFrom'),target=$('#matTarget'),k=$('#matK')
  const last=()=>history[history.length-1].matrix
@@ -96,7 +98,7 @@ function matrixDesk(id){
   axis.value='R';kind.value='add';k.value='-2';axis.options[1].disabled=m!=='free'
   $('#desk .editMat').open=false
   $$('[data-sample]').forEach((b,j)=>b.classList.toggle('chosen',i===j))
-  $('.mintro').innerHTML=md(m==='free'?'普通矩阵可做行、列变换。自动消元只用行操作。':m==='system'?'末列是常数项。为了保持同解，对整行操作。若要实验列操作，请切换到普通矩阵。':'求逆时仅用行操作。若左半化为单位阵，右半就是逆矩阵。')
+  $('.mintro').innerHTML=md(i===5?'把 $x+2y=3$ 和 $2x+5y=8$ 写成两行。先把第二行的 2 消掉，看看末列的 8 会变成几。':m==='free'?'普通矩阵可做行、列变换。自动消元只用行操作。':m==='system'?'每行代表一个等式，竖线右边是常数。左右两边要一起改变，所以这里只能做整行操作。':'求逆时仅用行操作。若左半化为单位阵，右半就是逆矩阵。')
   updateAxis();show()
  }
  function updateAxis(){
@@ -108,7 +110,14 @@ function matrixDesk(id){
   const op={axis:axis.value,kind:kind.value,i:+target.value,j:+from.value}
   k.hidden=op.kind==='swap';from.hidden=op.kind==='scale'
   $('#matArrow').textContent=op.kind==='swap'?'↔':op.kind==='scale'?'×':'加'
-  try{op.k=X.parse(k.hidden?'1':k.value);$('#matHint').innerHTML='本次将执行 '+md('$'+X.title(op)+'$')}catch{$('#matHint').textContent='请输入整数、小数或分数。'}
+  try{
+   op.k=X.parse(k.hidden?'1':k.value)
+   const a=X.op(last(),op),row=op.axis==='R',unit=row?'行':'列'
+   const changed=row?a[op.i]:a.map(r=>r[op.i])
+   const words=op.kind==='swap'?`第 ${op.i+1} ${unit}与第 ${op.j+1} ${unit}互换`:`只改第 ${op.i+1} ${unit}`
+   const preview=changed.map((x,i)=>(i?(row&&i===cut?'\\mid ':',\\,'):'')+X.tex(x)).join('')
+   $('#matHint').innerHTML='预览 · '+words+' '+md('$'+X.title(op)+'$')+'<br>新的第 '+(op.i+1)+' '+unit+'为 '+md('$('+preview+')$')
+  }catch(e){$('#matHint').textContent=e.message}
  }
  function display(a,op,after){
   const n=a[0].length,head='c'.repeat(cut)+(cut?'|':'')+'c'.repeat(n-cut)
@@ -139,10 +148,11 @@ function matrixDesk(id){
    <div class="cell-grid">${seq(count,n=>line(i,n)+(kind==='swap'?line(j,n):''))}</div></div>`
  }
  function nextExplanation(a,op){
-  if(op.kind==='swap')return '当前行的候选主元是零，先把下方的非零项换上来。'
-  if(op.kind==='scale')return '把这一行乘主元的倒数，使主元等于 1。'
+  if(op.kind==='swap')return `这一列在第 ${op.i+1} 行是零，先和第 ${op.j+1} 行交换，把非零数换上来。`
+  if(op.kind==='scale')return `把第 ${op.i+1} 行的每个数都乘 $${X.tex(op.k)}$，让这一行的第一个非零数变为 1。`
   const column=a[op.j].findIndex(x=>x.n)
-  return `第 ${op.j+1} 行的主元已归一，用它把第 ${op.i+1} 行第 ${column+1} 列消成 0。`
+  const entry=a[op.i][column]
+  return `用第 ${op.j+1} 行的 1（主元），把第 ${op.i+1} 行第 ${column+1} 列消成 0。因为 $${X.tex(entry)}+(${X.tex(op.k)})\\times 1=0$。`
  }
  function describeSolutions(a,cut){
   const rows=a.filter(row=>row.slice(0,cut).some(x=>x.n)),pivots=rows.map(row=>row.findIndex(x=>x.n))
@@ -182,6 +192,8 @@ function matrixDesk(id){
   $('#matShow').innerHTML=`<div class="mstep">第 ${history.length-1} 步　${md(info)}</div>${action}<div class="matPair">${before}<div><small>${op?'变换后':'起始矩阵'}</small>${typeset(display(a,op,true),true)}</div></div><div role="status">${md(note)}</div>${elementUpdate(p,a,op)}`
   $('#matPrev').disabled=!op
   $('#matNext').disabled=$('#matAuto').disabled=!next
+  $('#matFill').disabled=!next
+  updateHint()
   $('#matHistory').innerHTML=history.slice(1).map(({op,matrix},i)=>`<details><summary>${i+1}. ${md('$'+X.title(op)+'$')}${icons('plus',14)}</summary>${typeset(display(matrix,op,true),true)}</details>`).join('')||'暂无变换'
  }
  function apply(op){
@@ -196,6 +208,17 @@ function matrixDesk(id){
   safe(()=>apply(X.next(last(),cut||last()[0].length)))
  }
  axis.onchange=updateAxis
+ $('#matFill').onclick=()=>safe(()=>{
+  stop()
+  const op=X.next(last(),cut||last()[0].length)
+  if(!op)return
+  axis.value='R';kind.value=op.kind;updateAxis()
+  target.value=String(op.i)
+  if(op.j!==undefined)from.value=String(op.j)
+  if(op.k)k.value=String(op.k.n)+(op.k.d===1n?'':'/'+op.k.d)
+  updateHint()
+  $('#matHint').scrollIntoView({block:'nearest'})
+ })
  from.onchange=target.onchange=kind.onchange=k.oninput=updateHint
  $('#matApply').onclick=()=>safe(()=>{stop();apply({axis:axis.value,kind:kind.value,i:+target.value,j:+from.value,k:X.parse(k.hidden?'1':k.value)})})
  $('#matPrev').onclick=()=>safe(()=>{stop();if(history.length>1)history.pop();show()})

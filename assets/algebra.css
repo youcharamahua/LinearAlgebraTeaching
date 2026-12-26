@@ -74,3 +74,68 @@
  .matPair>div+div,.element-log{animation:mat-enter .22s ease-out both}
 }
 @media(max-width:620px){.cell-caption small{display:none}.cell-grid{grid-template-columns:1fr}.cell-grid .katex{font-size:1em}.element-log{margin-top:6px;padding-top:6px}.matPair .katex-html{padding:0}}
+
+/* Guided first lesson and in-lesson review */
+.first-top,.first-options,.first-next,.prereq,.lesson-links,.first-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.first-top{justify-content:space-between;color:var(--accent);font-size:14px}
+.first-top a{font-size:13px}
+.first-progress{margin-top:14px;gap:5px}
+.first-progress i{height:4px;background:var(--line);flex:1;border-radius:8px}
+.first-progress .past{background:var(--brand)}.first-progress .now{background:#69b9ac}
+.first-class h1{font-size:clamp(23px,2.4vw,31px);line-height:1.5;margin:18px 0 20px;outline:0}
+.first-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start;gap:26px}
+.first-pair figure{margin:0;background:#f6faf9;border-radius:13px;overflow:hidden}
+.first-pair svg{display:block;width:100%}
+.first-pair figcaption{display:flex;gap:16px;align-items:center;justify-content:center;font-size:14px;padding:8px 10px;background:#e7f3ef;color:#1c4240}
+.first-pair figcaption .katex{font-size:18px}
+.first-pair .first-q{margin:15px 0 8px;font-weight:650}
+.first-options{margin:10px 0;gap:6px}
+.first-options button{flex:1 1 auto;min-height:46px;font-weight:600;border-radius:9px;padding:4px 8px;border:1px solid var(--line);font-size:15px}
+.first-options :is(button:not(:disabled):hover,.right,[aria-pressed=true]):not(.wrong){border-color:var(--brand);color:var(--accent);background:var(--wash)}
+.first-options button.wrong{border-color:var(--gold);color:var(--gold);background:var(--warm)}
+#first-result:not(:empty){font-size:15px;padding:10px 13px;margin:14px 0;background:var(--light);border-radius:10px}
+.first-next .ico{width:16px}
+#primer{background:var(--light);border-radius:12px;margin:22px 0;padding:16px 20px}
+.prereq{gap:4px 17px;margin-top:8px}
+.prereq a{font-size:14px;color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.lesson-links{display:none}
+.feedback .row{flex-wrap:wrap}.feedback .tag,.feedback .plain{min-height:39px}
+.feedback details{margin-top:10px}
+.lab-pair,.atlas-view{display:flex;align-items:center;gap:7px 14px;flex-wrap:wrap;margin:11px 0;color:var(--sub);font-size:13px}
+.lab-pair button{min-height:40px;border-radius:9px;padding:6px 12px;color:var(--sub);border:1px solid var(--line);font-size:14px}
+.lab-pair button[aria-pressed=true],.lab-pair button:hover{color:var(--accent);background:var(--wash);border-color:var(--wash)}
+.atlas-view{justify-content:space-between}
+.observation:not(:empty),.atlas-observe{background:var(--wash);color:var(--accent);padding:11px 15px;font-size:14px;border-radius:10px;margin:9px 0;line-height:1.8}
+.manual-heading{margin-top:15px;border-top:1px solid var(--line);padding-top:10px;justify-content:space-between}
+.manual{border-top:none;padding-top:0}
+#matHint{background:var(--light);padding:9px 12px;border-radius:10px}
+.atlas-view button,#matFill{min-height:38px}
+.lab-pair+.graph{margin-top:8px}
+@media(max-width:620px){
+ .atlas-view{font-size:12px;gap:4px}.atlas-view span{max-width:65%}.atlas-view button{padding-inline:8px}
+ .lab-pair{gap:6px}.lab-pair button{padding-inline:8px;font-size:13px}
+ .atlas .twin{touch-action:pan-y}
+ .first-progress i,.first-top strong{flex-shrink:0}
+}
+@media(max-width:1100px){
+ .lesson-links{display:grid;grid-template-columns:repeat(4,1fr);padding-top:10px;margin-top:10px;border-top:1px solid var(--line);gap:3px}
+ .lesson-links button{border-radius:6px;color:var(--accent);font-size:14px;min-height:38px}
+ .lesson-links button:hover{background:var(--wash)}
+}
+@media(max-width:730px){
+ .first-class{padding:17px 14px}
+ .first-pair{grid-template-columns:minmax(0,1fr);gap:14px}
+ .first-pair svg{max-height:195px}
+ .first-class h1{margin:12px 0}
+ .first-pair figcaption{font-size:13px}
+ .first-options button{padding:4px;font-size:14px}
+ .first-next .primary{padding-inline:13px}
+ #primer{padding:13px}
+}
+@media(min-width:621px) and (max-width:1100px){
+ .hero .actions{gap:8px}.hero .actions a{padding:0 11px;font-size:14px;gap:6px}
+}
+@media(max-width:375px){
+ .hero .actions a{padding:0 9px;gap:6px;font-size:13px}
+ .first-class h1{font-size:21px}
+}

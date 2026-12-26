@@ -2,11 +2,13 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict')
 const katex=require('../vendor/katex.min.js')
 const sandbox=vm.createContext({CH:{},HW:{},LAB:{}})
-for(const fn of ['data/course.js','data/insights.js','data/work.js','assets/geometry.js','assets/matrix.js','assets/labs.js','assets/atlas.js']){
+for(const fn of ['data/course.js','data/insights.js','data/work.js','data/coaching.js','assets/geometry.js','assets/matrix.js','assets/labs.js','assets/atlas.js']){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',fn),'utf8'),sandbox,{filename:fn})
 }
 const {CH,HW,LAB}=sandbox
-const {Algebra:X,FORMULAS}=vm.runInContext('({Algebra,FORMULAS})',sandbox)
+const {Algebra:X,FORMULAS,COACH,COMPARE}=vm.runInContext('({Algebra,FORMULAS,COACH,COMPARE})',sandbox)
+assert.equal(Object.keys(COACH).length,30)
+assert.equal(Object.keys(COMPARE).length,28)
 let mathCount=0,terms=0,scenes=0,links=0,problems=0
 const combos=[{}, {'\\binom':'{C_{#1}^{#2}}'}]
 function scan(v,source){
@@ -30,6 +32,10 @@ for(const [c,lessons] of Object.entries(CH)){
  assert.equal(lessons.length,[0,5,5,3,5,7,5][c])
  lessons.forEach((l,i)=>{
   const id=c+'.'+(i+1)
+  const coach=COACH[id]
+  assert(coach.example&&coach.hints.length===2&&coach.hints.every(Boolean),id)
+  for(const ref of coach.refs)assert(ref==='start'||(LAB[ref]&&Number(ref)<Number(id)),id+' prerequisite '+ref)
+  scan(coach,id+' introduction and hints')
   scan(l,id)
   assert(l.insight?.title&&l.insight?.reason)
   for(const link of l.insight.links)assert(LAB[link],link)
@@ -44,6 +50,16 @@ for(const [c,lessons] of Object.entries(CH)){
   scan(lab,id)
   if(!lab.matrix){
    const defaults=lab.controls.map(x=>x[4])
+   const [label,contrast,explanation]=COMPARE[id]
+   assert(label&&explanation&&contrast.length===defaults.length,id)
+   assert(contrast.some((v,j)=>v!==defaults[j]),id)
+   contrast.forEach((v,j)=>{
+    const [,lo,hi,step]=lab.controls[j]
+    assert(v>=lo&&v<=hi&&Number.isInteger((v-lo)/step),id+' invalid comparison value')
+   })
+   const [art,words]=lab.draw(contrast,()=>{},-.58,.63,id)
+   assert(!/NaN|undefined|Infinity/.test(art+words),id)
+   scan(words,id+' comparison')
    const cases=[defaults,...[1,2].map(j=>lab.controls.map(x=>x[j])),lab.controls.map(x=>Math.max(x[1],Math.min(x[2],0)))]
    lab.controls.forEach(([_,min,max,step],idx)=>{
     for(let x=min;x<=max;x+=step*Math.max(1,Math.ceil((max-min)/step/12))){

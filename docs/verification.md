@@ -45,11 +45,13 @@ node tests/examples.cjs
 
 ```sh
 python tests/ui.py
+python tests/beginner.py
 python tests/practice.py
 ```
 
 - [ui.py](../tests/ui.py) 直接从本地打开 HTML，检查 1440、768、390、320 像素宽的页面。1440 和 390 两档还逐题展开全部 167 道题，另外两档各抽查 24 题。检查项包括公式错误、页面溢出、拖动向量、旋转三维图、筛选入口、随堂答题、搜索、进度、笔记、深色模式、矩阵手动与自动操作。附加 `--screens` 会更新 README 中的界面截图。
 - [practice.py](../tests/practice.py) 在两档宽度上分别检查四类随机练习，每类每档生成 500 组，检查消元结果、逆矩阵、秩、投影残差和页面操作。
-- 移动端检查使用 Chrome 的视口与触摸模拟。不同厂商浏览器、真实触屏和 PDF 查看器仍可能存在差别。
+- [beginner.py](../tests/beginner.py) 在 320、1360 像素宽度禁用网络，走完三步第一课、恢复进度、切换变号与共线示例，逐节检查 60 个错选项的提示和 28 组实验对照，验证错题跳转、矩阵建议与四个空间场景的键盘操作。[verify.cjs](../tests/verify.cjs) 还检查入门内容的数学排版、先修链接及对照参数的范围和步长。
+- 移动端检查使用 Chrome 的视口与触摸模拟。不同厂商浏览器、真实触屏和 PDF 查看器仍可能存在差别。自动化检查没有测量实际学生的学习效果。
 
 欢迎通过 [Issues](https://github.com/youcharamahua/LinearAlgebraTeaching/issues) 提交错题、排版问题或建议。注明章节号、题号或实验参数可帮助复现。

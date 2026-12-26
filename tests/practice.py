@@ -43,6 +43,11 @@ with sync_playwright() as pw:
     page.fill('[name=alpha]',page.evaluate("task.alpha.join('/')"))
     page.click('[type=submit]')
    else:
+    page.click('#fill')
+    assert page.evaluate("notation(selected())===notation(suggest(now(),task.width)) && records.length===0")
+    page.click('[type=submit]')
+    assert page.evaluate('records.length===1')
+    page.click('#undo')
     page.select_option('#op','scale')
     page.fill('#factor','0')
     page.click('[type=submit]')

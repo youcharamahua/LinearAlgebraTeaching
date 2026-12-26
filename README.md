@@ -19,6 +19,14 @@
 
 <p align="center"><strong>6 章 30 节　·　30 个分节实验　·　4 个三维专题　·　167 道原创分步题　·　162 条术语释义　·　60 张公式卡</strong></p>
 
+## 第一次学，从方格纸开始
+
+[打开零基础第一课](https://youcharamahua.github.io/LinearAlgebraTeaching/#start)。只需会加减乘法。先从原点数到箭头尖，再把两根箭头写成两列，最后算出斜着的平行四边形面积。交换左右两列，看看为什么行列式从 5 变成 −5，面积还是 5。第一课单独保存进度，不占教材的 30 节。
+
+1. 进入 [1.1 二阶与三阶行列式](https://youcharamahua.github.io/LinearAlgebraTeaching/#learn/1.1)。前面的例子沿用第一课的数据。点“让两列共线”再点“初始值”，对照两幅图读出高度变化。28 个滑块实验都提供这样一组对照。
+2. 每节先看小例子。碰到不熟的符号，可以用例子下方的链接补先修知识。手机上有“动手试”“看例题”“做自测”“练习”四个快捷入口。第一遍可以先做到自测，之后再回看“再推一步”。
+3. 自测选错时，提示针对刚选的选项，可以直接改选或展开完整解释。[收藏与笔记](https://youcharamahua.github.io/LinearAlgebraTeaching/#saved)里的待复习项会直达原题。答对后可选本节首题，或点“学完并进入”记录进度。前五章为主线，第六章选学。
+
 ## 从一个问题开始
 
 | 你想知道什么 | 可以动手试试 |
@@ -58,6 +66,8 @@ $$
 还可以尝试[点到平面的正交投影](https://youcharamahua.github.io/LinearAlgebraTeaching/#atlas/projection)。图中紫色虚线给出最短距离，图下可以看到垂足公式。
 
 ## 跟着矩阵工作台算一步
+
+初次使用可在[矩阵工作台](https://youcharamahua.github.io/LinearAlgebraTeaching/#lab/3.1)选“两行入门”。点“填入下一步建议”，先预览新的一行，再点“执行”。把 $2x+5y=8$ 减去 $x+2y=3$ 的两倍，得到 $y=2$。再做一步可读出 $x=-1$。点“撤回”能回到上一步试另一种做法。
 
 [![高斯消元的变换前后矩阵及逐项计算](docs/matrix.png)](https://youcharamahua.github.io/LinearAlgebraTeaching/#lab/3.1)
 
@@ -107,6 +117,7 @@ $$
 
 | 文件 | 用途 |
 | --- | --- |
+| `assets/start.js`、`data/coaching.js` | 零基础第一课、30 节入门算例、先修链接和 60 条自测错选提示 |
 | `data/course.js`、`data/insights.js` | 讲义、证明、术语、公式和随堂自测 |
 | `data/work.js` | 原创同步练习与双向知识关联 |
 | `assets/labs.js`、`assets/geometry.js`、`assets/atlas.js` | 分节实验、二维与三维绘图、空间专题 |

@@ -168,7 +168,9 @@ $$\det[u,v,w]=\begin{vmatrix}2&1&${s}\\0&2&${t}\\0&0&${h}\end{vmatrix}=${fmt(4*h
   main.innerHTML=`<div class="atlas-head"><h1>空间图册</h1><nav>${tabs.map(([k,t])=>`<a class="${k===id?'here':''}" href="#atlas/${k}">${t}</a>`).join('')}</nav></div>
   <section class="panel atlas" data-view="${id}"><h2>${title}</h2><p>${intro}</p>
   <div class="preset">${presets.map(([name],i)=>`<button type="button" data-preset="${i}">${name}</button>`).join('')}<button class="plain" id="atlasReset">${icons('rotate-ccw',15)}重置视角</button></div>
-  <div class="twin"></div>
+  <div class="atlas-observe" role="status"></div>
+  <div class="twin" tabindex="0" role="group" aria-label="空间图。拖动或按方向键旋转"></div>
+  <div class="atlas-view"><span>拖动或按方向键旋转，数值保持不变</span><button class="tag" id="atlasTurn">转过 90°</button></div>
   <div class="adjust">${controls.map(([name,x,y,step,val],i)=>`<label><span><span>${md(name)}</span><output>${val}</output></span><input aria-label="${esc(name.replaceAll('$',''))}" type="range" name="atlas${i}" min="${x}" max="${y}" step="${step}" value="${val}"></label>`).join('')}</div>
   <div class="atlas-answer" aria-live="polite"></div>
   ${id==='spaces'?explainSpaces():''}
@@ -177,10 +179,26 @@ $$\det[u,v,w]=\begin{vmatrix}2&1&${s}\\0&2&${t}\\0&0&${h}\end{vmatrix}=${fmt(4*h
   let box=$('.twin'),inputs=$$('.adjust input'),drag,az=homeView[0],el=homeView[1]
   function update(){
    const values=inputs.map(t=>{t.previousElementSibling.querySelector('output').value=t.value;return +t.value})
-   if(id==='spaces')inputs[4].disabled=values[0]===3
+   if(id==='spaces'){
+    inputs[4].disabled=values[0]===3
+    if(inputs[4].disabled){
+     inputs[4].value=0
+     values[4]=0
+     inputs[4].previousElementSibling.querySelector('output').value='不可偏移'
+    }
+   }
    const [charts,text]=draw(values,az,el)
    box.innerHTML=charts
-   if(!drag)$('.atlas-answer').innerHTML=prose(text)
+   if(!drag){
+    $('.atlas-answer').innerHTML=prose(text)
+    const [a,b,c,d,h]=values
+    const note=id==='spaces'?
+     (a===3?'任意目标都能到达。试把秩降为 2，再改变目标偏移。':h?'目标 b 离开列空间，任何输入都到不了它。':a===0?'所有输入都变成零。':'调第三个输入系数，看输入 x 移动，输出 Ax 却不动。') :
+     id==='planes'?'只找三张平面共同经过的地方。两两相交还不足以保证有公共解。':
+     id==='projection'?(d*a+h*b+c===values[5]?'蓝点就在面上，垂足与它重合。':'从蓝点沿紫色虚线落到面上的 H，得到最短距离。'):
+     '先只改前两个滑块，观察底面积和高。再改有向高度，看体积和符号分别怎么变。'
+    $('.atlas-observe').innerHTML='<strong>'+esc(text.split('**')[1])+'</strong>　'+note
+   }
    $$('[data-preset]').forEach((b,i)=>b.classList.toggle('chosen',values.every((x,j)=>x===presets[i][1][j])))
   }
   function reset(){[az,el]=homeView;update()}
@@ -192,6 +210,14 @@ $$\det[u,v,w]=\begin{vmatrix}2&1&${s}\\0&2&${t}\\0&0&${h}\end{vmatrix}=${fmt(4*h
   }
   box.onpointerup=box.onpointercancel=()=>drag=null
   $('#atlasReset').onclick=reset
+  $('#atlasTurn').onclick=()=>{az+=Math.PI/2;update()}
+  box.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return
+   e.preventDefault()
+   az+=(e.key==='ArrowLeft'?1:e.key==='ArrowRight'?-1:0)*.16
+   el=Math.max(-1.45,Math.min(1.45,el+(e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0)*.12))
+   update()
+  }
   inputs.forEach(x=>x.oninput=update)
   $$('[data-preset]').forEach((b,i)=>b.onclick=()=>{presets[i][1].forEach((val,j)=>inputs[j].value=val);reset()})
   update()

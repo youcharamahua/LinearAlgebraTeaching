@@ -1,8 +1,40 @@
 'use strict'
 const L=(id,title,intro,controls,draw,space=false)=>{LAB[id]={title,intro,controls,draw,space}}
+// Values for the paired observation in each slider lab. Reset restores the reference case.
+const COMPARE={
+ '1.1':['让两列共线',[2,1,1,.5],'橙箭头只有绿箭头的一半长，高为零，面积消失。'],
+ '1.2':['查看排列 1243',[2],'与 1234 相比只交换了最后两项。只出现 4 和 3 这一对逆序，所以这一项带负号。'],
+ '1.3':['选中主对角线',[1],'列号依次是 1、2、3、4，不会出现逆序，乘积取正号。'],
+ '1.5':['改选左上角',[1,1],'剩下的四个数按原顺序组成二阶行列式，算得 4。左上角乘数是正 1。'],
+ '2.1':['让第二式右端为零',[2,0],'第二条直线变成 x = y。两数相等，和为 2，所以都等于 1。'],
+ '2.2':['只把角度改成直角',[90,2],'先转到纵轴，横向拉伸就不起作用。先拉伸再旋转，长度会加倍。'],
+ '2.3':['让两列都沿横轴',[2,0,1,0],'输出都落在横轴，蓝色目标在轴外，无法还原输入。'],
+ '2.4':['让两列都在目标方向上',[2,1,1,.5],'一倍绿箭头和两倍橙箭头都能到达蓝色目标。分母为零，不能再套公式。'],
+ '2.5':['把分界移到第一列',[1,1],'第一列乘第一个系数，其余三列另算，两部分相加仍得到原来的三项。'],
+ '3.2':['把竖直偏移调到零',[0],'蓝箭头正好等于前两根之和。它只补了一个组合，没有提供新方向。'],
+ '3.3':['令两个平面平行',[0,.5],'同一个点不能既满足 z = 0 又满足 z = 0.5。再把截距调成 0，看它们怎样重合。'],
+ '4.1':['只保留第一项',[1.5,0],'第二项的系数为零，蓝箭头与第一项重合。改变第一个系数，只能沿这条直线移动。'],
+ '4.2':['让两根箭头反向',[2,1,-2,-1],'两根箭头相加正好抵消。用到的两个系数都是 1，说明这组向量相关。'],
+ '4.3':['让第三列离开平面',[1],'前两列的任何组合都在平面里，无法拼出第三列，需要保留全部三列。'],
+ '4.4':['把平面抬高一格',[1.5,1,1],'把两个系数都调成零，端点会停在紫箭头的尖端。新平面不经过原点。'],
+ '4.5':['让右端回到零',[1.5,1,0],'特解的平移量消失，蓝色端点现在落在过原点的齐次解平面上。'],
+ '5.1':['让两根箭头垂直',[3,1,-1,3],'内积是 −3 + 3 = 0，投影落到原点，投影向量长度为零。'],
+ '5.2':['沿纵轴输入',[90,2.5,-1.5],'橙箭头反向，仍在同一条直线上。负的伸缩倍数也能是特征值。'],
+ '5.3':['沿横轴作用三次',[0,3],'每次都乘 2。三次后长度变成 8 倍，注意图面自动缩放。'],
+ '5.4':['转到 45°',[45],'两根基向量都只伸缩，矩阵对角线外的两个数同时变为零。'],
+ '5.5':['把末项系数改成 1',[1,.5,1],'原先沿纵轴向下弯，现在向上弯，整张图形成一个碗。'],
+ '5.6':['把交叉项系数加倍',[1,2,1],'沿 x = y 取正，沿 x = −y 取负。原先平坦的方向现在向下弯。'],
+ '5.7':['把 b 调到 2',[2,2,2],'沿 x = −y 取值为零。行列式也变成零，碗底出现平坦方向。'],
+ '6.1':['让常数项为零',[0,1,.5],'曲线经过原点。任意两条满足此条件的曲线相加，仍经过原点。'],
+ '6.2':['只保留一次项',[0,1,0],'要用第二套基拼出 t，先取 1 + t，再减去 1，所以第一项坐标为 −1。'],
+ '6.3':['换成标准基',[1,0,0,1],'蓝色目标仍向右 2 格、向上 1 格。沿两条坐标轴的单位箭头分别取 2 和 1 即可。'],
+ '6.4':['只改变常数项',[2,1,.5],'绿色曲线上移了 3 格，橙色导数图像保持不动。常数求导后为零。'],
+ '6.5':['连续求导三次',[-1,1,.5,3],'二次项先变一次项，再变常数，最后消失。橙线与横轴重合。']
+}
 function labBlock(id){
  const l=LAB[id]
- return `<section id="experiment" class="lab-box" data-lab="${id}"><div class="lab-title">${icons('flask-conical')} 互动实验 · ${l.title}</div><p>${md(l.intro)}</p>${l.matrix?'<div id="desk"></div>':`<div class="graph"></div><button data-act="graph-zoom" class="graph-zoom plain">${icons('zoom-in',15)} 放大图表</button>
+ return `<section id="experiment" class="lab-box" data-lab="${id}"><div class="lab-title">${icons('flask-conical')} 互动实验 · ${l.title}</div><p>${md(l.intro)}</p>${l.matrix?'<div id="desk"></div>':`<div class="lab-pair"><button id="reference" aria-pressed="true">初始值</button><button id="compare" aria-pressed="false">${COMPARE[id][0]}</button></div>
+ <div class="graph"></div><div class="observation" role="status"></div><button data-act="graph-zoom" class="graph-zoom plain">${icons('zoom-in',15)} 放大图表</button>
  <div class="adjust">${l.controls.map(([name,x,y,step,v],i)=>`<label><span><span>${md(name)}</span><output>${v}</output></span><input type="range" name="param${i}" min="${x}" max="${y}" step="${step}" value="${v}"></label>`).join('')}</div>
  <div class="lab-result" aria-live="polite"></div><div class="lab-buttons">${button('reset-lab','rotate-ccw','重置','plain',true)}${l.space?'<span>拖动图面旋转视角</span>':''}</div>`}</section>`
 }
@@ -10,11 +42,17 @@ function runLab(){
  const box=$('[data-lab]'),id=box.dataset.lab,l=LAB[id]
  if(l.matrix){matrixDesk(id);return}
  const g=$('.graph'),inputs=$$('.adjust input')
+ const base=l.controls.map(t=>t[4]),[,contrast,observation]=COMPARE[id]
  const view=id==='3.3'?[1.82,.55]:[-1.09,.59]
  let az=view[0],el=view[1],handles,drag
  const xy=e=>{let q=g.querySelector('svg'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(q.getScreenCTM().inverse());return [p.x,p.y]}
  function update(){
   const vals=inputs.map(t=>{t.previousElementSibling.querySelector('output').value=t.value;return +t.value})
+  const matches=arr=>arr.every((x,i)=>x===vals[i])
+  $('#reference').setAttribute('aria-pressed',String(matches(base)))
+  $('#compare').setAttribute('aria-pressed',String(matches(contrast)))
+  const result=matches(contrast)?observation:''
+  if($('.observation').textContent!==result)$('.observation').textContent=result
   handles=[]
   const register=(p,change)=>handles.push([p,change])
   const [chart,txt]=l.draw(vals,register,az,el,id)
@@ -37,7 +75,10 @@ function runLab(){
  }
  g.onpointerup=g.onpointercancel=()=>drag=null
  inputs.forEach(t=>t.oninput=update)
- $('[data-act=reset-lab]').onclick=()=>{[az,el]=view;inputs.forEach((t,i)=>t.value=l.controls[i][4]);update()}
+ const set=arr=>{inputs.forEach((t,i)=>t.value=arr[i]);update()}
+ $('#compare').onclick=()=>set(contrast)
+ $('#reference').onclick=()=>set(base)
+ $('[data-act=reset-lab]').onclick=()=>{[az,el]=view;set(base)}
  update()
 }
 const M=(...rows)=>String.raw`\begin{pmatrix}${rows.map(row=>row.map(v=>typeof v==='number'?fmt(v):v).join('&')).join('\\\\')}\end{pmatrix}`
@@ -82,13 +123,13 @@ function planar(vals,reg,az,el,id){
  return [chart,text]
 }
 for(let [id,name,desc,values] of [
- ['1.1','拖动两列，测有向面积','把橙色箭头拖到绿色箭头的另一侧，观察经过零的那一刻。',[2,.75,-.5,2.5]],
+ ['1.1','拖动两列，测有向面积','绿箭头是第一列，橙箭头是第二列。拖动圆点或调滑块，看它们落在同一直线上时面积会怎样。',[2,1,1,3]],
  ['2.3','逆变换还原输入','蓝色输出固定为 $(2,1)^T$。拖动两列，找能产生这个输出的输入。',[2,0,1,1.5]],
  ['2.4','把右端依次换进两列','拖动两列，比较替列行列式与原行列式。蓝色向量是右端。',[1,1,-1,2]],
  ['4.2','找一对线性相关的向量','拖动橙色向量，试着让两根箭头落在同一条直线上。',[2,1,-1,2]],
  ['5.1','把一个向量投到另一个方向','拖动绿色方向或橙色目标。蓝色虚线是从目标到投影点的残差。',[3,1,1,3]],
  ['6.3','移动基，保留同一根箭头','拖动绿色和橙色基向量。蓝色向量不动，观察它在新基下的坐标。',[1,0,1,2]]
-])L(id,name,desc,values.map((v,i)=>slide(['$u_1$','$u_2$','$v_1$','$v_2$'][i],v)),planar)
+])L(id,name,desc,values.map((v,i)=>slide(['绿 · 横 $u_1$','绿 · 纵 $u_2$','橙 · 横 $v_1$','橙 · 纵 $v_2$'][i],v)),planar)
 function space(vals,reg,az,el,id){
  const [s,t,h]=vals
  const bounds=id==='3.3'?Math.max(3.35,Math.hypot(2,2,2*Math.abs(s)+Math.abs(t))):Math.hypot(2,2,2+Math.abs(h||0))
@@ -176,7 +217,7 @@ function arrows(vals,reg,az,el,id){
  if(id==='5.4'){
   const v=[-u[1],u[0]],w=A.map(row=>dot(row,v))
   art+=arrow(o,f(v),blue,'v')+arrow(o,f(w),purple,'Av')
-  q=String.raw`令 $Q=[u,v]$，$Q^TAQ\approx ${M([dot(u,a),dot(u,w)],[dot(v,a),dot(v,w)])}$。转到 $45^\circ$ 观察两个非对角元。`
+  q=String.raw`$A=${M(...A)}$。令 $Q=[u,v]$，$Q^TAQ\approx ${M([dot(u,a),dot(u,w)],[dot(v,a),dot(v,w)])}$。转到 $45^\circ$ 观察两个非对角元。`
  }else if(id==='5.3')q=String.raw`$A=${M(...A)}$，$A^{${d}}=${M([2**d,2**d-1],[0,1])}$。橙色箭头约为 $${vec(a)}$，图上两箭头同时缩放以适应画面。`
  else q=String.raw`$A=${M(...A)}$，$Au\approx ${vec(a)}$。${Math.abs(det2(u,a))<1e-8?'沿同一条直线，特征值为 $'+fmt(dot(u,a))+'$。':'两者不共线，当前方向不是特征方向。'}`
  reg(f(times(z,u)),([x,y],set)=>set(0,Math.atan2(o[1]-y,x-o[0])*180/Math.PI))
@@ -227,4 +268,4 @@ function polynomial([a,b,c,k=1],reg,az,el,id){
  return [art,txt]
 }
 for(let [id,title,desc] of [['6.1','固定常数项的多项式集合','改变常数项，看看图像是否经过原点。'],['6.2','用三根基描述一条曲线','改变坐标，观察同一函数在两套基下的表示。'],['6.4','导数忽略了什么','保持斜率和二次项不变，只平移曲线。'],['6.5','连续求导的矩阵表示','反复作用求导矩阵，观察第几次输出一定变成零。']])L(id,title,'取 $p(t)=a+bt+ct^2$，图中横轴表示 $t$。'+desc,[slide('常数项 $a$',-1),slide('一次项 $b$',1),slide('二次项 $c$',.5),...id==='6.5'?[['求导次数',1,3,1,1]]:[]],polynomial)
-for(let [id,title] of [['1.4','哪些操作改变行列式'],['3.1','矩阵工作台 · 逐步消元']])LAB[id]={title,intro:'选择目标行或列，跟踪每个元素的变化。浅色底标出本步修改的位置。可改写矩阵，用空格分列、换行分行。',matrix:true}
+for(let [id,title] of [['1.4','哪些操作改变行列式'],['3.1','矩阵工作台 · 逐步消元']])LAB[id]={title,intro:(id==='3.1'?'初次尝试可选“两行入门”，点“单步消元”看前后对照。':'试试交换两行，再撤回做一次倍加。比较行列式的变化。')+'R 代表行，C 代表列。输入时用空格分列、换行分行。',matrix:true}

@@ -148,14 +148,16 @@ function chapterCards(){
 }
 function home(){
  let last=byID(state.last),target=last||lessons[0]
- if(last&&state.learned.includes(last.id))target=mainLessons.slice(mainLessons.indexOf(last)+1).find(l=>!state.learned.includes(l.id))||last
+ if(last&&state.learned.includes(last.id))target=mainLessons.slice(mainLessons.indexOf(last)+1).find(l=>!state.learned.includes(l.id))||mainLessons.find(l=>!state.learned.includes(l.id))||last
+ const enter=last||state.startStep===3
+ const reviewing=last&&state.quiz[target.id]===false
  main.innerHTML=`<section class="hero">
  <div class="paper"></div><canvas id="bell" aria-label="可拖动旋转的曲面和三个坐标轴"></canvas>
  <div class="hero-body"><div class="edition"><b></b> 同济大学 <i></i> 第七版同步</div>
  <h1>线性代数</h1>
- <p>${last?'接着学 '+target.code+'　'+esc(target.title):'从两根向量出发，看看空间怎样改变。'}</p>
- <div class="actions"><a class="primary" href="${target?.url}">${last?'继续学习':'开始学习'} ${icons('arrow-right',18)}</a>
- <a class="outline" href="practice.html">${icons('shuffle',17)} 无限练习</a></div></div>
+ <p>${enter?(reviewing?'再试一次 ':target.ch===6?'选学 ':'接着学 ')+target.code+'　'+esc(target.title):'从数方格开始，分三步算出第一个行列式。'}</p>
+ <div class="actions"><a class="primary" href="${enter?target.url+(reviewing?'/quiz':''):'#start'}">${reviewing?'重做自测':enter?'继续学习':state.startStep?'继续第一课':'零基础第一课'} ${icons('arrow-right',18)}</a>
+ <a class="outline" href="${enter?'#start':target.url}">${enter?'入门回顾':'直达 1.1'}</a></div></div>
  <button class="change" data-act="surface" title="切换二次曲面" aria-label="切换二次曲面">${icons('rotate-cw',17)}</button></section>
  <section class="collection"><div class="collection-head"><h2>章节导览</h2><div class="layouts">${button('grid','layout-grid','网格视图',state.layout==='grid'?'selected':'')+button('list','list','列表视图',state.layout==='list'?'selected':'')}</div></div>
  <div class="group">${groups.map((s,i)=>`<button data-group="${i}" class="${i===group?'selected':''}">${s}</button>`).join('')}</div>
@@ -183,7 +185,14 @@ function quizChoose(b){
  q.querySelectorAll('.choices button').forEach(t=>t.classList.remove('bad'))
  b.classList.add(yes?'good':'bad')
  if(yes)q.querySelectorAll('.choices button').forEach(t=>t.disabled=true)
- q.querySelector('.feedback').innerHTML=(yes?'<strong>答对了</strong>':'<strong class="wrong">再想想</strong>')+md(l.quiz[3])+`<div class="row">${button('retry','rotate-ccw','重新作答','plain',true)}${overlay.open?button('random','shuffle','下一题','plain',true):''}</div>`
+ const hint=COACH[l.id].hints[+b.dataset.choice-(+b.dataset.choice>answer?1:0)]
+ const task=tasks.find(t=>t.refs[0]===l.id)
+ const next=lessons[lessons.indexOf(l)+1]
+ const revisit=overlay.open?`<a class="tag" href="${l.url}">回看小例子</a>`:'<button class="tag" data-jump="primer">回看小例子</button>'
+ const proceed=overlay.open?button('random','shuffle','下一题','plain',true):
+ `<a class="tag" href="${task.url}">练一题 · ${task.id}</a><button class="tag" data-act="complete-next">${state.learned.includes(l.id)?'':'学完并'}${next?'进入 '+next.code+(next.ch===6?'（选学）':''):'返回总览'}</button>`
+ q.querySelector('.feedback').innerHTML=(yes?'<strong>答对了</strong>'+md(l.quiz[3]):'<strong class="wrong">再想想，直接改选即可</strong>'+md(hint)+`<details><summary>查看完整解释 ${icons('plus',15)}</summary>${prose(l.quiz[3])}</details>`)+`<div class="row">${yes?proceed:revisit}${button('retry','rotate-ccw','重新作答','plain',true)}</div>`
+ q.querySelector('.feedback').scrollIntoView({block:'nearest'})
  state.quiz[l.id]=yes;persist()
 }
 function smallTask(t){
@@ -198,26 +207,32 @@ function pager(arr,cur,task=false){
 }
 const atlasFor=id=>({'1.1':'volume','1.4':'volume','2.1':'planes','3.2':'spaces','3.3':'planes','4.1':'spaces','4.2':'volume','4.3':'spaces','4.4':'spaces','4.5':'planes','5.1':'projection','5.4':'projection','6.4':'spaces','6.5':'spaces'})[id]
 function renderLearn(l){
- let related=tasks.filter(t=>t.refs.includes(l.id)),parts=l.parts,otherLab=labs.find(x=>x.ch===l.ch)
+ let related=tasks.filter(t=>t.refs.includes(l.id)).sort((a,b)=>Number(b.refs[0]===l.id)-Number(a.refs[0]===l.id)),parts=l.parts,otherLab=labs.find(x=>x.ch===l.ch)
+ const coach=COACH[l.id]
  let toc=parts.map(([h],i)=>['s'+i,h])
  const atlasView=atlasFor(l.id)
- const labAfter=0
+ const labAfter=l.id==='1.1'?1:0
  if(LAB[l.id])toc.splice(labAfter+1,0,['experiment','互动实验'])
- toc.push(['example','算一算'],['insight','再推一步'],['gloss','本节术语'],['quiz','随堂自测'])
+ toc.unshift(['primer','先看小例子'])
+ toc.push(['example','算一算'],['quiz','随堂自测'],['insight','再推一步'],['gloss','本节术语'])
  if(related.length)toc.push(['attached','关联习题'])
  main.innerHTML=crumb([[null,chText(l.ch)+' · '+names[l.ch]],[null,l.title]])+`
  <div class="reading"><article><div class="chapter-meta"><span>${l.code}</span>${handy(l)}</div>
  <h1>${esc(l.title)}</h1><div class="lead">${md(l.lead)}</div>
+ <section id="primer">${prose(coach.example)}
+ <div class="prereq">${coach.refs.map(id=>id==='start'?'<a href="#start">零基础第一课 · 在方格纸上试试</a>':`<a href="#learn/${id}">复习 ${id} ${esc(byID(id).title)}</a>`).join('')}</div>
+ <nav class="lesson-links" aria-label="本节快捷导航">${[['experiment','动手试'],['example','看例题'],['quiz',state.quiz[l.id]===false?'再做自测':'做自测'],['attached','练习']].map(([k,title])=>`<button data-jump="${k}">${title}</button>`).join('')}</nav></section>
 
  ${parts.map(([h,x],i)=>`<section class="lesson-block" id="s${i}"><h2>${md(h)}</h2>${prose(x)}</section>${i===labAfter?labBlock(l.id):''}`).join('')}
  <section class="example" id="example"><div class="subhead">${icons('pencil-line')} 算一算</div>${prose(l.example)}</section>
  <section class="tip"><div class="subhead">${icons('lightbulb')} 容易忽略的地方</div>${prose(l.tip)}</section>
+ ${quiz(l)}
  <section id="insight"><h2>再推一步 · ${esc(l.insight.title)}</h2>${prose(l.insight.use+'\n\n$$'+l.insight.eq+'$$\n\n'+l.insight.reason)}
+ ${l.id==='1.1'?`<details><summary>学过 5.1 后，回看二阶公式里的底和高 ${icons('plus',16)}</summary>${prose(String.raw`把 $u=(a,c)^T$ 逆时针转 $90^\circ$ 得到 $(-c,a)^T$。若 $u\ne0$，用它的单位方向与 $v=(b,d)^T$ 做内积，得到有向高 $\frac{ad-bc}{\sqrt{a^2+c^2}}$。乘回底长就得到 $ad-bc$。若 $u=0$，两边都为零。`)}</details>`:''}
  <div class="tags">${l.insight.links.map(topicLink).join('')}</div></section>
  <section id="gloss"><h2>本节术语</h2>${Object.entries(l.terms).map(([t,d])=>`<details><summary>${md(t)}${icons('plus',16)}</summary>${prose(d)}</details>`).join('')}</section>
  ${!LAB[l.id]&&otherLab?`<a class="extra-link" href="#lab/${otherLab.id}">${icons('flask-conical')}本章实验 · ${LAB[otherLab.id].title}${icons('arrow-right')}</a>`:''}
  ${atlasView?Atlas.promote(atlasView):''}
- ${quiz(l)}
  ${related.length?`<section id="attached"><h2>关联习题 <small>${related.length}</small></h2>${related.map(smallTask).join('')}</section>`:''}
  ${pager(lessons,l)}</article>
  <aside class="outline-nav"><b>本节导航</b>${toc.map(([id,h])=>`<button data-jump="${id}">${md(h)}</button>`).join('')}${button('note','square-pen','写学习笔记','outline',true)}</aside></div>`
@@ -327,12 +342,13 @@ function saved(){
  let list=[...lessons,...tasks].filter(x=>state.stars.includes(x.url)||state.notes[x.url])
  let mistakes=lessons.filter(l=>state.quiz[l.id]===false)
  main.innerHTML=intro('收藏与笔记','记录保存在当前浏览器，可随时回到对应的章节或习题。')+
- (mistakes.length?`<section class="panel"><h2>待复习的随堂自测</h2>${mistakes.map(shortLesson).join('')}</section>`:'')+
+ (mistakes.length?`<section class="panel"><h2>待复习的随堂自测</h2>${mistakes.map(l=>shortLesson({...l,url:l.url+'/quiz'})).join('')}</section>`:'')+
  (list.length?list.map(x=>`<section class="panel saved">${x.n?smallTask(x):shortLesson(x)}${state.notes[x.url]?prose(state.notes[x.url]):''}${state.stars.includes(x.url)?'<small>已收藏</small>':''}</section>`).join(''):empty('在讲义或习题里点收藏图标，或者写下你的第一篇笔记。','learn/1.1','阅读讲义'))
 }
 const searchItems=[
+ ['#start','零基础第一课 · 在方格纸上算面积','入门','行列式 向量 坐标 读图 转置 数方格','book-open'],
  ...Atlas.tabs.map(([key,title,desc])=>['#atlas/'+key,title,'空间图册',desc+(key==='spaces'?'行空间 列空间 左零空间 核 零空间 正交补':''),'layers']),
- ...lessons.map(l=>[l.url,l.code+' '+l.title,names[l.ch],l.lead+JSON.stringify(l.parts)+JSON.stringify(l.insight)+l.example,'book-open']),
+ ...lessons.map(l=>[l.url,l.code+' '+l.title,names[l.ch],l.lead+COACH[l.id].example+JSON.stringify(l.parts)+JSON.stringify(l.insight)+l.example,'book-open']),
  ...tasks.map(t=>[t.url,number(t.ch)+' 第'+t.n+'题 · '+t.title,t.tags.join('、'),t.id+' '+t.ch+'.'+t.n+' '+t.law+t.idea+t.question,'notebook-pen']),
  ...FORMULAS.map(([id,name,eq,use],i)=>['#formula/'+i,name,'公式 · '+id+' '+byID(id).title,eq+use,'sigma']),
  ...terms.map((t,i)=>[t.l.url+'/t'+i,t.term,t.l.code+' '+t.l.title,t.def,'book-a']),
@@ -437,6 +453,7 @@ function route(){
  document.body.classList.toggle('large',state.large)
  header();sidebar()
  switch(active){
+ case 'start':firstLesson();break
  case 'learn':renderLearn(current);break
  case 'work':work();break
  case 'task':renderTask(current);break
@@ -462,6 +479,7 @@ function route(){
  }
  if(active==='formula'&&arg!==undefined)$('#f-'+Number(arg))?.scrollIntoView({block:'center'})
  const fragment=location.hash.split('/')[2]
+ if(active==='learn'&&fragment==='quiz')$('#quiz').scrollIntoView({block:'start'})
  if(active==='learn'&&fragment?.startsWith('t')){
   const t=terms[Number(fragment.slice(1))]
   if(t?.l===current){
@@ -469,7 +487,7 @@ function route(){
    if(el){el.open=true;el.scrollIntoView({block:'center'})}
   }
  }
- document.title=(current?.title||(active==='formula'?'公式速览':'')||quickLinks.find(x=>x[0]===active)?.[2]||'线性代数')+' · 线代手记'
+ document.title=(current?.title||(active==='formula'?'公式速览':active==='start'?'零基础第一课':'')||quickLinks.find(x=>x[0]===active)?.[2]||'线性代数')+' · 线代手记'
 }
 function goto(url){
  if(url===location.hash)route()
@@ -500,7 +518,7 @@ function click(e){
  if(d.combo){setCombination(d.combo==='C');return}
  if(d.choice!==undefined){quizChoose(b);return}
  if(d.tag){tagFilter=d.tag;taskFilter='all';goto('#work/0');return}
- if(d.jump){document.getElementById(d.jump).scrollIntoView({behavior:'smooth'});return}
+ if(d.jump){document.getElementById(d.jump).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return}
 
  if(d.query){$('#query').value=d.query;searchResult();$('#query').focus();return}
  if(d.group!==undefined){
@@ -538,6 +556,10 @@ function click(e){
  }
  case 'font':state.large=!state.large;document.body.classList.toggle('large',state.large);persist();break
  case 'random':randomQuiz();break
+ case 'complete-next':{
+  if(!state.learned.includes(current.id))toggle('learned',current.id)
+  goto(lessons[lessons.indexOf(current)+1]?.url||'#home');break
+ }
  case 'retry':{
   let q=b.closest('.quiz');q.outerHTML=quiz(byID(q.dataset.ref));break
  }
